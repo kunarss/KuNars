@@ -1,16 +1,260 @@
-import React,{useEffect,useState} from 'react';
-import {createRoot} from 'react-dom/client';
-import {createClient,Session} from '@supabase/supabase-js';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { createRoot } from 'react-dom/client';
+import { createClient, type Session } from '@supabase/supabase-js';
+import googleMark from './google-g.png';
 import './styles.css';
-const url=import.meta.env.VITE_SUPABASE_URL,key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-const db=url&&key?createClient(url,key):null;
-const home=location.origin+'/';
-function App(){
- const [mode,setMode]=useState('signup'),[session,setSession]=useState<Session|null>(null),[ready,setReady]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[show,setShow]=useState(false);
- useEffect(()=>{if(!db){setReady(true);return;}const {data:{subscription}}=db.auth.onAuthStateChange((event,s)=>{setSession(s);setReady(true);if(event==='PASSWORD_RECOVERY')setMode('recovery');});return()=>subscription.unsubscribe();},[]);
- function change(m:string){setMode(m);setMessage('');setShow(false);}
- async function run(fn:()=>Promise<void>){setBusy(true);setMessage('');try{await fn()}catch(e){setMessage(e instanceof Error?e.message:'Something went wrong. Try again.')}finally{setBusy(false)}}
- async function submit(e:React.FormEvent<HTMLFormElement>){e.preventDefault();const f=new FormData(e.currentTarget),email=String(f.get('email')||''),password=String(f.get('password')||'');await run(async()=>{if(!db)throw Error('Authentication is not configured.');if(mode==='signup'){const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:home,data:{full_name:String(f.get('name')||'')}}});if(error)throw error;if(!data.session)setMessage('Check your email to confirm your account.');}else if(mode==='login'){const {error}=await db.auth.signInWithPassword({email,password});if(error)throw error;}else if(mode==='forgot'){const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:home});if(error)throw error;setMessage('If the account exists, check your email for a reset link.');}else{const {error}=await db.auth.updateUser({password});if(error)throw error;change('login');}})}
- return <main><aside><div className="brand">✚ KuNars</div><div><span className="eyebrow">BUILT FOR FILIPINO NURSING STUDENTS</span><h1>Your nursing journey starts here.</h1><p>Learn with purpose. Review with confidence. Grow together.</p></div><small>Learn • Review • Grow</small></aside><section><div className="panel"><div className="mobilebrand">✚ KuNars</div>{!ready?<p>Loading…</p>:session&&mode!=='recovery'?<><h2>Welcome to KuNars</h2><p>You are signed in as {session.user.email}.</p><p>Your learning dashboard is coming soon.</p><button disabled={busy} onClick={()=>run(async()=>{const {error}=await db!.auth.signOut();if(error)throw error;change('login')})}>Sign out</button></>:<><h2>{mode==='signup'?'Create your account':mode==='login'?'Welcome back':mode==='forgot'?'Reset your password':'Choose a new password'}</h2><p>Start your journey toward becoming a nurse.</p>{(mode==='signup'||mode==='login')&&<div className="tabs"><button className={mode==='login'?'active':''} onClick={()=>change('login')}>Log in</button><button className={mode==='signup'?'active':''} onClick={()=>change('signup')}>Sign up</button></div>}<form onSubmit={submit}>{mode==='signup'&&<label>Full name<input name="name" autoComplete="name" required /></label>}{mode!=='recovery'&&<label>Email address<input name="email" type="email" autoComplete="email" required placeholder="you@example.com"/></label>}{mode!=='forgot'&&<label>Password<div className="password"><input name="password" type={show?'text':'password'} minLength={mode==='login'?undefined:8} autoComplete={mode==='login'?'current-password':'new-password'} required/><button type="button" className="link" onClick={()=>setShow(!show)}>{show?'Hide':'Show'}</button></div></label>}{mode==='login'&&<button type="button" className="link" onClick={()=>change('forgot')}>Forgot password?</button>}<button disabled={busy||!db}>{busy?'Please wait…':mode==='signup'?'Create account':mode==='login'?'Log in':mode==='forgot'?'Send reset link':'Save password'}</button></form>{(mode==='signup'||mode==='login')?<><div className="separator">or continue with</div><button className="google" disabled={busy||!db} onClick={()=>run(async()=>{const {error}=await db!.auth.signInWithOAuth({provider:'google',options:{redirectTo:home}});if(error)throw error;})}>Continue with Google</button></>:mode==='forgot'?<button className="link" onClick={()=>change('login')}>Back to login</button>:null}</>}{!db&&<p role="alert">Missing Supabase configuration.</p>}{message&&<p role="status" className="message">{message}</p>}<footer>© 2026 KuNars • Nursing learning platform</footer></div></section></main>
+
+type Mode = 'signup' | 'login' | 'forgot' | 'recovery';
+type Feedback = { kind: 'info' | 'error'; text: string };
+
+const home = window.location.origin + '/';
+const projectUrl = import.meta.env.VITE_SUPABASE_URL;
+const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const callbackError = [window.location.search.slice(1), window.location.hash.slice(1)]
+  .some(part => new URLSearchParams(part).has('error'));
+
+function connect() {
+  if (!projectUrl || !publishableKey) return null;
+  try {
+    // The default client settings keep v0.1's persisted sessions and callback handling.
+    return createClient(projectUrl, publishableKey);
+  } catch {
+    return null;
+  }
 }
-createRoot(document.getElementById('root')!).render(<App/>);
+const db = connect();
+
+const screens: Record<Mode, { title: string; intro: string; submit: string }> = {
+  signup: {
+    title: 'Create an account',
+    intro: 'Keep your practice exams, flashcards and progress together.',
+    submit: 'Create account',
+  },
+  login: {
+    title: 'Welcome back',
+    intro: 'Log in to your KuNars account.',
+    submit: 'Log in',
+  },
+  forgot: {
+    title: 'Reset your password',
+    intro: 'Enter your account email to request a reset link.',
+    submit: 'Send reset link',
+  },
+  recovery: {
+    title: 'Choose a new password',
+    intro: 'Use at least 8 characters for your new password.',
+    submit: 'Save password',
+  },
+};
+
+function NotebookCover() {
+  return (
+    <aside className="notebook" aria-label="KuNars study notebook">
+      <span className="cover-brand">KuNars</span>
+      <p className="cover-title">The nursing<br />study <em>notebook.</em></p>
+      <p className="cover-caption">For nursing students in the Philippines</p>
+    </aside>
+  );
+}
+
+function App() {
+  const [mode, setMode] = useState<Mode>('signup');
+  const [session, setSession] = useState<Session | null>(null);
+  const [ready, setReady] = useState(!db);
+  const [busy, setBusy] = useState(false);
+  const [show, setShow] = useState(false);
+  const [feedback, setFeedback] = useState<Feedback | null>(
+    callbackError ? { kind: 'error', text: 'That sign-in link could not be completed. Try signing in again or request a fresh reset link.' } : null
+  );
+  const pending = useRef(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const previousScreen = useRef<string | null>(null);
+  const welcome = Boolean(session) && mode !== 'recovery';
+  const screen = screens[mode];
+  const currentScreen = ready ? (welcome ? 'welcome' : mode) : 'loading';
+  const title = ready ? (welcome ? 'Welcome to KuNars' : screen.title) : 'Opening KuNars';
+  const standard = mode === 'signup' || mode === 'login';
+
+  useEffect(() => {
+    if (!db) return;
+    const { data: { subscription } } = db.auth.onAuthStateChange((event, nextSession) => {
+      setSession(nextSession);
+      setReady(true);
+      if (event === 'PASSWORD_RECOVERY') {
+        setMode('recovery');
+        setFeedback(null);
+        setShow(false);
+      } else if (event === 'SIGNED_OUT') {
+        setMode('login');
+        setFeedback(null);
+        setShow(false);
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    document.title = title + ' · KuNars';
+    if (previousScreen.current && previousScreen.current !== 'loading' && previousScreen.current !== currentScreen) {
+      heading.current?.focus({ preventScroll: true });
+    }
+    previousScreen.current = currentScreen;
+  }, [currentScreen, title]);
+
+  function change(nextMode: Mode) {
+    setMode(nextMode);
+    setFeedback(null);
+    setShow(false);
+  }
+
+  async function run(action: () => Promise<void>) {
+    if (pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    setFeedback(null);
+    try {
+      await action();
+    } catch (error) {
+      setFeedback({ kind: 'error', text: error instanceof Error ? error.message : 'Something went wrong. Please try again.' });
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!db) return;
+    const client = db;
+    const fields = new FormData(event.currentTarget);
+    const email = String(fields.get('email') ?? '').trim();
+    const password = String(fields.get('password') ?? '');
+
+    void run(async () => {
+      switch (mode) {
+        case 'signup': {
+          const { data, error } = await client.auth.signUp({
+            email, password,
+            options: { emailRedirectTo: home, data: { full_name: String(fields.get('name') ?? '').trim() } },
+          });
+          if (error) throw error;
+          if (!data.session) setFeedback({ kind: 'info', text: 'Check your email to confirm your account.' });
+          break;
+        }
+        case 'login': {
+          const { error } = await client.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          break;
+        }
+        case 'forgot': {
+          const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: home });
+          if (error) throw error;
+          setFeedback({ kind: 'info', text: 'If the account exists, check your email for a reset link.' });
+          break;
+        }
+        case 'recovery': {
+          const { error } = await client.auth.updateUser({ password });
+          if (error) throw error;
+          change('login');
+          setFeedback({ kind: 'info', text: 'Your password has been updated.' });
+          break;
+        }
+      }
+    });
+  }
+
+  function googleSignIn() {
+    if (!db) return;
+    const client = db;
+    void run(async () => {
+      const { error } = await client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: home } });
+      if (error) throw error;
+    });
+  }
+
+  function signOut() {
+    if (!db) return;
+    const client = db;
+    void run(async () => {
+      const { error } = await client.auth.signOut();
+      if (error) throw error;
+      change('login');
+    });
+  }
+
+  return (
+    <div className="shell">
+      <a className="skip" href="#account">Skip to account</a>
+      <header className="masthead">
+        <span className="wordmark"><span aria-hidden="true" className="mark" />KuNars</span>
+        <span className="section-label">{welcome ? 'Your account' : 'Student accounts'}</span>
+      </header>
+      <main className="spread">
+        <NotebookCover />
+        <section id="account" className="panel" aria-labelledby="account-title" tabIndex={-1}>
+          <h1 ref={heading} tabIndex={-1} id="account-title">{title}</h1>
+          {!ready ? <p className="intro" role="status">Checking your session…</p> : welcome ? (
+            <>
+              <p className="intro">Your learning dashboard is coming soon.</p>
+              <div className="identity">
+                <span className="identity-label">Signed in as</span>
+                <span className="identity-value">{session?.user.email || 'KuNars student'}</span>
+              </div>
+              <button className="primary" disabled={busy} onClick={signOut}>{busy ? 'Signing out…' : 'Sign out'}</button>
+            </>
+          ) : (
+            <>
+              <p className="intro">{screen.intro}</p>
+              {standard && (
+                <>
+                  <button className="google" onClick={googleSignIn} disabled={busy || !db}>
+                    <img src={googleMark} alt="" width="20" height="20" />
+                    Continue with Google
+                  </button>
+                  <p className="divider">or use email</p>
+                </>
+              )}
+              <form key={mode} onSubmit={submit}>
+                {mode === 'signup' && <div className="field">
+                  <label htmlFor="name">Full name</label>
+                  <input id="name" name="name" autoComplete="name" required />
+                </div>}
+                {mode !== 'recovery' && <div className="field">
+                  <label htmlFor="email">Email address</label>
+                  <input id="email" name="email" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} required />
+                </div>}
+                {mode !== 'forgot' && <div className="field">
+                  <label htmlFor="password">{mode === 'recovery' ? 'New password' : 'Password'}</label>
+                  <div className="password">
+                    <input id="password" name="password" type={show ? 'text' : 'password'}
+                      minLength={mode === 'login' ? undefined : 8}
+                      autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                      aria-describedby={mode === 'signup' ? 'password-hint' : undefined} required />
+                    <button className="reveal" type="button" aria-controls="password"
+                      aria-label={show ? 'Hide password' : 'Show password'} onClick={() => setShow(!show)}>
+                      {show ? 'Hide' : 'Show'}
+                    </button>
+                  </div>
+                  {mode === 'signup' && <p className="hint" id="password-hint">At least 8 characters.</p>}
+                </div>}
+                {mode === 'login' && <button className="text-button forgot" type="button" disabled={busy} onClick={() => change('forgot')}>Forgot password?</button>}
+                <button className="primary" disabled={busy || !db}>{busy ? 'Please wait…' : screen.submit}</button>
+              </form>
+            </>
+          )}
+          {!db && <p className="notice error" role="alert">Sign-in is unavailable. Please try again later.</p>}
+          {feedback && <p className={'notice ' + feedback.kind} role={feedback.kind === 'error' ? 'alert' : 'status'}>{feedback.text}</p>}
+          {ready && !welcome && standard && <p className="switch">
+            {mode === 'signup' ? 'Already have an account?' : 'New to KuNars?'}{' '}
+            <button className="text-button" type="button" disabled={busy} onClick={() => change(mode === 'signup' ? 'login' : 'signup')}>
+              {mode === 'signup' ? 'Log in' : 'Create an account'}
+            </button>
+          </p>}
+          {ready && !welcome && mode === 'forgot' && <p className="switch"><button className="text-button" type="button" disabled={busy} onClick={() => change('login')}>Back to login</button></p>}
+        </section>
+      </main>
+    </div>
+  );
+}
+
+createRoot(document.getElementById('root')!).render(<App />);
