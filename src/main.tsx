@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { createClient, type Session } from '@supabase/supabase-js';
 import googleMark from './google-g.png';
 import './styles.css';
+import { Appearance, useAppearance } from './appearance';
+import { Workspace } from './workspace';
 
 type Mode = 'signup' | 'login' | 'forgot' | 'recovery';
 type Feedback = { kind: 'info' | 'error'; text: string };
@@ -58,6 +60,8 @@ function NotebookCover() {
 }
 
 function App() {
+  const appearance = useAppearance();
+  const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [mode, setMode] = useState<Mode>('signup');
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(!db);
@@ -182,13 +186,16 @@ function App() {
     });
   }
 
+  if (ready && welcome && db && session) return <Workspace key={session.user.id} db={db} session={session} signOut={signOut} authBusy={busy} authFeedback={feedback?.text} appearance={appearance}/>;
+
   return (
     <div className="shell">
       <a className="skip" href="#account">Skip to account</a>
       <header className="masthead">
         <span className="wordmark"><span aria-hidden="true" className="mark" />KuNars</span>
-        <span className="section-label">{welcome ? 'Your account' : 'Student accounts'}</span>
+        <button className="secondary" onClick={() => setAppearanceOpen(v => !v)} aria-expanded={appearanceOpen}>Appearance</button>
       </header>
+      {appearanceOpen && <div className="auth-appearance"><Appearance settings={appearance}/></div>}
       <main className="spread">
         <NotebookCover />
         <section id="account" className="panel" aria-labelledby="account-title" tabIndex={-1}>
