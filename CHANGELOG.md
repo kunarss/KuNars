@@ -21,3 +21,8 @@ Practice exams, flashcards, study resources, progress tracking, account manageme
 - Integrated approved K assets, curved UI and nine session-only personal learning tools.
 - Reuse existing private Notes for text output; retain existing community and backend.
 - Added study-logic tests and policy drafts. Full build/deployment verification pending.
+
+## 1.0.0-alpha.1.1 — Subject catalog and KuTalk local foundation
+- Adds 45 provisional CHED-based subjects with year and search filters.
+- Adds opt-in local KuTalk question-draft preview. No network queue, matching, or chat.
+- No database or auth changes.
