@@ -12,6 +12,7 @@ import { Appearance, type AppearanceSettings } from './appearance';
 import { sections, Icon, subjects } from './navigation';
 import { clearDiscussion, pendingDiscussion } from './discussion-link';
 const Notes = lazy(() => import('./notes'));
+const StudyStudio = lazy(() => import('./studio'));
 const avatars = [
   'clinical',
   'vitalis',
@@ -85,6 +86,7 @@ type Report = {
 };
 type Page =
   | 'Academic'
+  | 'Subjects'
   | 'Workspace'
   | 'Home'
   | 'Community'
@@ -1205,7 +1207,7 @@ function Management({
 }
 function initialPage(): Page {
   const view = new URLSearchParams(location.search).get('view');
-  return [...sections, 'About', 'Appearance', 'Management'].includes(
+  return [...sections, 'Subjects', 'About', 'Appearance', 'Management'].includes(
     view as Page
   )
     ? (view as Page)
@@ -1241,6 +1243,7 @@ export function Workspace({
   const uid = session.user.id;
   const guard = useRef<() => boolean>(() => true);
   const [seed, setSeed] = useState('');
+  const [seedBody, setSeedBody] = useState('');
   const [discussion, setDiscussion] = useState(pendingDiscussion);
   const [subject, setSubject] = useState(0);
   const [previousProfile, setPreviousProfile] = useState<Page>('Community');
@@ -1253,6 +1256,7 @@ export function Workspace({
         return;
       }
       setSeed('');
+      setSeedBody('');
       setDiscussion(pendingDiscussion());
       setPage(pendingDiscussion() ? 'Community' : initialPage());
     };
@@ -1301,11 +1305,12 @@ export function Workspace({
       setPrivacyError(message(e));
     }
   }
-  function navigate(p: Page, template = '') {
+  function navigate(p: Page, template = '', body = '') {
     if (!guard.current()) return;
     clearDiscussion();
     setDiscussion(null);
     setSeed(template);
+    setSeedBody(body);
     const url = new URL(location.href);
     url.searchParams.set('view', p);
     if (url.href !== location.href) history.pushState(null, '', url);
@@ -1402,16 +1407,16 @@ export function Workspace({
         {sections.map((n) => (
           <button
             key={n}
-            className={page === n ? 'active' : ''}
-            aria-current={page === n ? 'page' : undefined}
+            className={page === n || (page === 'Subjects' && n === 'Academic') ? 'active' : ''}
+            aria-current={page === n || (page === 'Subjects' && n === 'Academic') ? 'page' : undefined}
             onClick={() => navigate(n)}
           >
             <Icon name={n} />
-            {n === 'My Profile' ? 'Profile' : n}
+            {n === 'My Profile' ? 'Profile' : n === 'Academic' ? 'Aral' : n === 'Workspace' ? 'Tala' : n === 'Community' ? 'Kapwa' : n}
           </button>
         ))}
       </nav>
-      <main className="workspace stack" id="workspace" tabIndex={-1}>
+      <main className="workspace stack" id="workspace" data-view={available} tabIndex={-1}>
         {authFeedback && <ErrorNote text={authFeedback} />}
         {loading ? (
           <p role="status">Opening your notebook…</p>
@@ -1430,7 +1435,7 @@ export function Workspace({
         ) : available === 'Home' ? (
           <div className="home-page">
             <Heading
-              eyebrow="Student notebook"
+              eyebrow="Aral. Kapwa. Tala."
               title={
                 profile
                   ? 'Welcome, ' + profile.display_name
@@ -1438,23 +1443,24 @@ export function Workspace({
               }
             />
             <section className="home-notebook">
-              <p className="eyebrow">Private workspace</p>
-              <h2>Your study notebook</h2>
+              <p className="eyebrow">Your learning space</p>
+              <h2>Make learning stick.</h2>
               <p>
-                Keep lecture notes and questions for your next lab in one place.
+                Find your next review, create study materials, and make progress at your own pace.
               </p>
               <button
                 className="secondary"
-                onClick={() => navigate('Workspace')}
+                onClick={() => navigate('Academic')}
               >
-                Open my notes →
+                Open Study Studio →
               </button>
             </section>
             <div className="home-links">
+              <button onClick={() => navigate('Workspace')}><Icon name="Workspace"/><span>Private notes<small>Open your notebook</small></span></button>
               <button onClick={() => navigate('Academic')}>
                 <Icon name="Academic" />
                 <span>
-                  Browse subjects<small>Six first-year study guides</small>
+                  Study Studio<small>Nine personal study tools</small>
                 </span>
               </button>
               <button onClick={() => navigate('Community')}>
@@ -1475,10 +1481,15 @@ export function Workspace({
           </div>
         ) : available === 'Workspace' ? (
           <Suspense fallback={<p role="status">Opening notes…</p>}>
-            <Notes db={db} owner={uid} seed={seed} guard={guard} />
+            <Notes db={db} owner={uid} seed={seed} seedBody={seedBody} guard={guard} />
           </Suspense>
         ) : available === 'Academic' ? (
+          <Suspense fallback={<p role="status">Opening Study Studio…</p>}>
+            <StudyStudio guard={guard} openSubjects={() => navigate('Subjects')} onNote={(title, body) => navigate('Workspace', title, body)} />
+          </Suspense>
+        ) : available === 'Subjects' ? (
           <>
+            <button className="text-button back" onClick={() => navigate('Academic')}>← Study Studio</button>
             <Heading eyebrow="First year" title="Subjects" />
             <div className="subject-layout">
               <nav aria-label="Subjects">
@@ -1631,7 +1642,7 @@ export function Workspace({
             Management
           </button>
         )}
-        <span>KuNars · v0.4</span>
+        <span>KuNars · v1.0 alpha.1</span>
       </footer>
     </div>
   );

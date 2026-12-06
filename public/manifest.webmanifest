@@ -3,8 +3,8 @@
   "short_name": "KuNars",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#faf8f2",
-  "theme_color": "#184e40",
+  "background_color": "#f4f4ed",
+  "theme_color": "#164f40",
   "icons": [
     {
       "src": "/brand/icon-192-maskable.png",
