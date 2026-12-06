@@ -15,9 +15,10 @@ export async function onRequest({ request, env }) {
     const origin = new URL(url);
     if (origin.protocol !== 'https:' || !/^[a-z0-9]+\.supabase\.co$/.test(origin.hostname) || origin.port || origin.username || origin.password || origin.pathname !== '/' || origin.search || origin.hash) return json({ error: 'Staging configuration invalid' }, 503);
     const auth = await fetch(new URL('/auth/v1/user', origin), {
-      headers: { apikey: key, Authorization: `Bearer ${match[1]}` }, redirect: 'error', signal: AbortSignal.timeout(8000)
+      headers: { apikey: key, Authorization: `Bearer ${match[1]}` }, redirect: 'manual', signal: AbortSignal.timeout(8000)
     });
     if (auth.status === 401 || auth.status === 403) return json({ error: 'Authentication required' }, 401);
+    // Never follow redirects with authentication headers.
     if (!auth.ok) return json({ error: 'Identity service unavailable' }, 503);
     const user = await auth.json();
     if (typeof user.id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(user.id)) return json({ error: 'Authentication required' }, 401);
