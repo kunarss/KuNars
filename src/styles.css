@@ -342,3 +342,12 @@ body,.wordmark,.study-shell h1,.study-shell h2,.study-shell h3,.note-editor .not
 @media(prefers-reduced-motion:reduce){.study-shell *, .study-shell *::before,.study-shell *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 .study-shell .stack input[type=checkbox],.study-shell .stack input[type=radio]{display:inline-block;width:20px;min-width:20px;padding:0;margin:0;appearance:auto;background:initial;border:0;border-radius:0}
+
+/* Alpha 1.1: contained catalog and local KuTalk preview */
+.subject-filters {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
+.subject-filters p {grid-column:1/-1}
+.subject-list {max-height:28rem;overflow:auto;overscroll-behavior:contain}
+.subject-list .note-row {display:grid;gap:.3rem;white-space:normal;text-align:left;width:100%;overflow-wrap:anywhere}
+.kutalk-intro {border-left:4px solid var(--teal)!important}
+.kutalk-intro h1 {margin:0}
+@media(max-width:600px){.subject-filters{grid-template-columns:1fr}.subject-list{max-height:15rem}}

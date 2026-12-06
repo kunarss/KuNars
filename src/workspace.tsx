@@ -10,9 +10,12 @@ import {
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { Appearance, type AppearanceSettings } from './appearance';
 import { sections, Icon, subjects } from './navigation';
+import { catalog, filterSubjects } from './subject-catalog.mjs';
+import { kuTalkPreview } from './kutalk';
 import { clearDiscussion, pendingDiscussion } from './discussion-link';
 const Notes = lazy(() => import('./notes'));
 const StudyStudio = lazy(() => import('./studio'));
+const KuTalk = lazy(() => import('./kutalk'));
 const avatars = [
   'clinical',
   'vitalis',
@@ -87,6 +90,7 @@ type Report = {
 type Page =
   | 'Academic'
   | 'Subjects'
+  | 'KuTalk'
   | 'Workspace'
   | 'Home'
   | 'Community'
@@ -1207,7 +1211,7 @@ function Management({
 }
 function initialPage(): Page {
   const view = new URLSearchParams(location.search).get('view');
-  return [...sections, 'Subjects', 'About', 'Appearance', 'Management'].includes(
+  return [...sections, 'Subjects', 'About', 'Appearance', 'Management', ...(kuTalkPreview ? ['KuTalk'] : [])].includes(
     view as Page
   )
     ? (view as Page)
@@ -1245,7 +1249,11 @@ export function Workspace({
   const [seed, setSeed] = useState('');
   const [seedBody, setSeedBody] = useState('');
   const [discussion, setDiscussion] = useState(pendingDiscussion);
-  const [subject, setSubject] = useState(0);
+  const [subject, setSubject] = useState('mc-1');
+  const [subjectYear, setSubjectYear] = useState(0);
+  const [subjectQuery, setSubjectQuery] = useState('');
+  const filteredSubjects = filterSubjects(subjectYear, subjectQuery);
+  const selectedSubject = filteredSubjects.find(s => s.id === subject) ?? filteredSubjects[0];
   const [previousProfile, setPreviousProfile] = useState<Page>('Community');
   useEffect(() => {
     const back = () => {
@@ -1365,7 +1373,7 @@ export function Workspace({
       setPrivacyBusy(false);
     }
   }
-  const available = page === 'Community' && !profile ? 'My Profile' : page;
+  const available = page === 'KuTalk' && !kuTalkPreview ? 'Home' : page === 'Community' && !profile ? 'My Profile' : page;
   return (
     <div className="shell study-shell">
       <a className="skip" href="#workspace">
@@ -1463,6 +1471,7 @@ export function Workspace({
                   Study Studio<small>Nine personal study tools</small>
                 </span>
               </button>
+              {kuTalkPreview && <button onClick={() => navigate('KuTalk')}><Icon name="Community"/><span>KuTalk<small>Foundation preview</small></span></button>}
               <button onClick={() => navigate('Community')}>
                 <Icon name="Community" />
                 <span>
@@ -1487,33 +1496,32 @@ export function Workspace({
           <Suspense fallback={<p role="status">Opening Study Studio…</p>}>
             <StudyStudio guard={guard} openSubjects={() => navigate('Subjects')} onNote={(title, body) => navigate('Workspace', title, body)} />
           </Suspense>
+        ) : available === 'KuTalk' && kuTalkPreview ? (
+          <Suspense fallback={<p role="status">Opening KuTalk preview…</p>}><KuTalk back={() => navigate('Home')} /></Suspense>
         ) : available === 'Subjects' ? (
           <>
             <button className="text-button back" onClick={() => navigate('Academic')}>← Study Studio</button>
-            <Heading eyebrow="First year" title="Subjects" />
+            <Heading eyebrow="BS Nursing · Years 1–4" title="Subjects" />
+            <p className="small muted">Provisional CHED-based catalog ({catalog.length} subjects). Year placement and course codes are not verified against the current CvSU prospectus.</p>
+            <div className="sheet stack subject-filters">
+              <label>Year level<select value={subjectYear} onChange={e=>setSubjectYear(Number(e.target.value))}><option value={0}>All year levels</option>{[1,2,3,4].map(y=><option key={y} value={y}>Year {y}</option>)}</select></label>
+              <label>Search subjects<input type="search" value={subjectQuery} onChange={e=>setSubjectQuery(e.target.value)} placeholder="e.g. Pharmacology"/></label>
+              <p className="small muted" role="status">{filteredSubjects.length} subjects</p>
+            </div>
             <div className="subject-layout">
-              <nav aria-label="Subjects">
-                {subjects.map(([name], i) => (
-                  <button
-                    className="note-row"
-                    aria-current={i === subject ? 'page' : undefined}
-                    key={name}
-                    onClick={() => setSubject(i)}
-                  >
-                    {name}
-                  </button>
+              <nav className="subject-list" aria-label="Subjects">
+                {filteredSubjects.map(s => (
+                  <button className="note-row" aria-current={selectedSubject?.id === s.id ? 'page' : undefined} key={s.id} onClick={() => setSubject(s.id)}>{s.name}<small className="muted">Year {s.year} · Sem {s.semester}</small></button>
                 ))}
+                {!filteredSubjects.length && <p>No matching subjects.</p>}
               </nav>
               <section className="subject-sheet">
-                <p className="eyebrow">Study prompt</p>
-                <h2>{subjects[subject][0]}</h2>
-                <p>{subjects[subject][1]}</p>
-                <button
-                  className="secondary"
-                  onClick={() => navigate('Workspace', subjects[subject][0])}
-                >
-                  Start a subject note
-                </button>
+                {selectedSubject ? <>
+                  <p className="eyebrow">Year {selectedSubject.year} · Semester {selectedSubject.semester}</p>
+                  <h2>{selectedSubject.name}</h2>
+                  <p>{subjects.find(([name])=>name===selectedSubject.name || (name==='Fundamentals of Nursing' && selectedSubject.id==='ncm-103'))?.[1] ?? 'Choose a concept from your course material, explain it from memory, and check your understanding against your assigned resources.'}</p>
+                  <button className="secondary" onClick={() => navigate('Workspace', selectedSubject.name)}>Start a subject note</button>
+                </> : <p>Try a different search or year level.</p>}
               </section>
             </div>
           </>
@@ -1642,7 +1650,7 @@ export function Workspace({
             Management
           </button>
         )}
-        <span>KuNars · v1.0 alpha.1</span>
+        <span>KuNars · v1.0 alpha.1.1</span>
       </footer>
     </div>
   );
