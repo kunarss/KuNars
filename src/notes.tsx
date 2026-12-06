@@ -13,6 +13,7 @@ type Props = {
   db: SupabaseClient;
   owner: string;
   seed: string;
+  seedBody?: string;
   guard: { current: () => boolean };
 };
 class NoteError extends Error {
@@ -65,14 +66,14 @@ function blank(title = ''): Note {
     updated_at: '',
   };
 }
-export default function Notes({ db, owner, seed, guard }: Props) {
+export default function Notes({ db, owner, seed, seedBody = '', guard }: Props) {
   const [list, setList] = useState<Summary[]>([]);
   const [ready, setReady] = useState(false);
   const [filter, setFilter] = useState('');
   const [draft, setDraft] = useState<Note | null>(() =>
-    seed ? blank(seed) : null
+    seed ? { ...blank(seed), body: seedBody } : null
   );
-  const [dirty, setDirty] = useState(false);
+  const [dirty, setDirty] = useState(Boolean(seedBody));
   const [status, setStatus] = useState<Status>('idle');
   const [error, setError] = useState('');
   const lock = useRef(false);
@@ -377,6 +378,12 @@ export default function Notes({ db, owner, seed, guard }: Props) {
                 placeholder="Start writing…"
                 onChange={(e) => change('body', e.target.value)}
               />
+              <div className="note-format" aria-label="Plain text formatting">
+                {[["Heading", "\n## "], ["Bullet", "\n• "], ["Checklist", "\n[ ] "], ["Divider", "\n────────\n"]].map(([label, insert]) => (
+                  <button type="button" className="secondary" key={label} disabled={switching || draft.body.length + insert.length > 16000} onClick={() => change('body', draft.body + insert)}>{label}</button>
+                ))}
+                <small className="muted">{draft.body.length.toLocaleString()} / 16,000</small>
+              </div>
               <div className="editor-tools">
                 {status === 'conflict' ? (
                   <>

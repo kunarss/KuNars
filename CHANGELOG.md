@@ -16,3 +16,8 @@ Built from 715e518 on v0.3.2-infra. Added the Folded K identity, responsive appl
 
 ### Limitations
 Practice exams, flashcards, study resources, progress tracking, account management and content-editor learning tools remain future work. No live chat or media uploads. Feed loads on demand and is bounded, not realtime or an infinite archive. Admin report queue handles the first 50 unresolved reports; no independent content browser or automatic moderation yet. No cross-device preference sync. Full build, browser and database testing still outstanding; see TESTING.md.
+
+## 1.0.0-alpha.1 — Design A / Study Studio (Preview only)
+- Integrated approved K assets, curved UI and nine session-only personal learning tools.
+- Reuse existing private Notes for text output; retain existing community and backend.
+- Added study-logic tests and policy drafts. Full build/deployment verification pending.
