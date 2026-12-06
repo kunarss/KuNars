@@ -1,3 +1,7 @@
+# v0.4 verification
+
+Run npm run check, npm run build and node --test tests/*.test.mjs on Node 22.13+ or 24. Existing diagnostic tests use synthetic services. Notes tests use the actual request handlers with synthetic verified identities and SQLite. See docs/START-v0.4.md for browser, live staging and production gates. The following v0.3 checks still apply.
+
 # v0.3 verification checklist
 
 ## Checks performed in the generation environment

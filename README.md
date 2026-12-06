@@ -1,5 +1,7 @@
-# KuNars v0.3
+# KuNars v0.4
 
-An independent nursing study notebook for Filipino nursing students. React, TypeScript, Vite and Supabase. This source bundle is a release candidate, not a deployed service. See DEPLOYMENT.md first, then TESTING.md. Do not publish real student data or secrets. The founder's name is intentionally omitted from the public interface.
+Student accounts, a text-only nursing community, subject study prompts and a private online notebook for Filipino nursing students. React, TypeScript and Vite run on Cloudflare Pages. Supabase retains account and community data. Pages Functions handle private notes in the Productivity D1 database.
 
-Local setup: set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in an untracked `.env.local`, run `npm ci`, `npm run check`, `npm run dev`. Run the migration in a test Supabase project first. For production `npm run build` outputs `dist`.
+Start with [the v0.4 release guide](docs/START-v0.4.md). The guide covers staging setup, verification and rollback. [Test instructions](TESTING.md) and [changelog](CHANGELOG.md) are included.
+
+For local frontend development, use Node 22.13+ or 24, install with `npm ci`, then run `npm run dev`. Vite alone serves the frontend. The Notes API requires the Pages runtime and D1. Build with `npm run check` and `npm run build`.
