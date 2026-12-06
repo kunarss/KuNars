@@ -1248,6 +1248,7 @@ export function Workspace({
   const guard = useRef<() => boolean>(() => true);
   const [seed, setSeed] = useState('');
   const [seedBody, setSeedBody] = useState('');
+  const [returnMap, setReturnMap] = useState<string|undefined>();
   const [discussion, setDiscussion] = useState(pendingDiscussion);
   const [subject, setSubject] = useState('mc-1');
   const [subjectYear, setSubjectYear] = useState(0);
@@ -1265,6 +1266,7 @@ export function Workspace({
       }
       setSeed('');
       setSeedBody('');
+      setReturnMap(undefined);
       setDiscussion(pendingDiscussion());
       setPage(pendingDiscussion() ? 'Community' : initialPage());
     };
@@ -1313,12 +1315,13 @@ export function Workspace({
       setPrivacyError(message(e));
     }
   }
-  function navigate(p: Page, template = '', body = '') {
+  function navigate(p: Page, template = '', body = '', mapId?: string) {
     if (!guard.current()) return;
     clearDiscussion();
     setDiscussion(null);
     setSeed(template);
     setSeedBody(body);
+    setReturnMap(mapId);
     const url = new URL(location.href);
     url.searchParams.set('view', p);
     if (url.href !== location.href) history.pushState(null, '', url);
@@ -1490,11 +1493,11 @@ export function Workspace({
           </div>
         ) : available === 'Workspace' ? (
           <Suspense fallback={<p role="status">Opening notes…</p>}>
-            <Notes db={db} owner={uid} seed={seed} seedBody={seedBody} guard={guard} />
+            <>{returnMap&&<button className="secondary" onClick={()=>navigate('Academic', '', '',returnMap)}>← Return to concept map</button>}<Notes db={db} owner={uid} seed={seed} seedBody={seedBody} guard={guard} /></>
           </Suspense>
         ) : available === 'Academic' ? (
           <Suspense fallback={<p role="status">Opening Study Studio…</p>}>
-            <StudyStudio guard={guard} openSubjects={() => navigate('Subjects')} onNote={(title, body) => navigate('Workspace', title, body)} />
+            <StudyStudio db={db} owner={uid} initialMapId={returnMap} guard={guard} openSubjects={() => navigate('Subjects')} onNote={(title, body, mapId) => navigate('Workspace', title, body, mapId)} />
           </Suspense>
         ) : available === 'KuTalk' && kuTalkPreview ? (
           <Suspense fallback={<p role="status">Opening KuTalk preview…</p>}><KuTalk back={() => navigate('Home')} /></Suspense>
