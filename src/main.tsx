@@ -4,7 +4,10 @@ import { createClient, type Session } from '@supabase/supabase-js';
 import googleMark from './google-g.png';
 import './styles.css';
 import { Appearance, useAppearance } from './appearance';
-import { Workspace } from './workspace';
+import { lazy, Suspense } from 'react';
+import { rememberDiscussion } from './discussion-link';
+const Workspace=lazy(()=>import('./workspace').then(m=>({default:m.Workspace})));
+rememberDiscussion();
 
 type Mode = 'signup' | 'login' | 'forgot' | 'recovery';
 type Feedback = { kind: 'info' | 'error'; text: string };
@@ -29,7 +32,7 @@ const db = connect();
 const screens: Record<Mode, { title: string; intro: string; submit: string }> = {
   signup: {
     title: 'Create an account',
-    intro: 'Keep your practice exams, flashcards and progress together.',
+    intro: 'Open your study notebook and join nursing discussions.',
     submit: 'Create account',
   },
   login: {
@@ -186,7 +189,7 @@ function App() {
     });
   }
 
-  if (ready && welcome && db && session) return <Workspace key={session.user.id} db={db} session={session} signOut={signOut} authBusy={busy} authFeedback={feedback?.text} appearance={appearance}/>;
+  if (ready && welcome && db && session) return <Suspense fallback={<main className="loading-screen" role="status"><img src="/brand/loading-mark.svg" width="38" alt=""/>Opening KuNars…</main>}><Workspace key={session.user.id} db={db} session={session} signOut={signOut} authBusy={busy} authFeedback={feedback?.text} appearance={appearance}/></Suspense>;
 
   return (
     <div className="shell">

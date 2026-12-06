@@ -1,3 +1,7 @@
+# Current deployment guide
+
+Use [the v0.4 instructions](docs/START-v0.4.md) for an existing KuNars environment. The historical setup below documents the original v0.3 installation.
+
 # KuNars v0.3 — deployment guide
 
 **Status: implementation candidate, not deployed or live-tested.** Built on the supplied v0.2 source. The offline environment could transpile TypeScript/TSX syntax but could not install npm packages, so the full type check and production build are still required. The database migration has not been run against Supabase. Do not open the community publicly until the verification checklist passes.
