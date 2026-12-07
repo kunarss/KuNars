@@ -351,3 +351,13 @@ body,.wordmark,.study-shell h1,.study-shell h2,.study-shell h3,.note-editor .not
 .kutalk-intro {border-left:4px solid var(--teal)!important}
 .kutalk-intro h1 {margin:0}
 @media(max-width:600px){.subject-filters{grid-template-columns:1fr}.subject-list{max-height:15rem}}
+dialog.kumare{width:min(28rem,calc(100% - 2rem));max-height:85dvh;overflow:auto;color:var(--ink);background:var(--field);margin:auto}dialog.kumare::backdrop{background:#102c27aa}dialog.kumare .form-row{margin-block:.8rem;justify-content:flex-start}.study-shell .masthead{flex-wrap:wrap}.study-shell .header-actions{flex-wrap:wrap}
+
+.kumare {max-width:min(28rem, 92vw)}
+.km-logo {object-fit:contain}
+@media (prefers-reduced-motion:no-preference) {
+  html[data-km-motion=true] .kumare[open] {animation:km-enter .22s ease-out}
+  html[data-km-motion=true] .kumare[open] .km-logo {animation:km-nod .45s ease-in-out}
+}
+@keyframes km-enter {from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes km-nod {50%{transform:rotate(-8deg)}}
