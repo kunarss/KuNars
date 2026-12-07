@@ -1471,7 +1471,7 @@ export function Workspace({
               <button onClick={() => navigate('Academic')}>
                 <Icon name="Academic" />
                 <span>
-                  Study Studio<small>Nine personal study tools</small>
+                  Study Studio<small>Concept maps and printable reviewers</small>
                 </span>
               </button>
               {kuTalkPreview && <button onClick={() => navigate('KuTalk')}><Icon name="Community"/><span>KuTalk<small>Foundation preview</small></span></button>}
@@ -1653,7 +1653,7 @@ export function Workspace({
             Management
           </button>
         )}
-        <span>KuNars · v1.0 alpha.1.1</span>
+        <span>KuNars · v1.0 alpha.2 · Reviewer</span>
       </footer>
     </div>
   );

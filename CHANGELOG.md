@@ -1,3 +1,6 @@
+## Alpha.2 · Reviewer Creator
+Study Studio now features Concept Maps and a private in-browser reviewer builder with multi-section PDF and HTML export. Other study tools are marked Coming soon. See docs/REVIEWER-UPDATE.md.
+
 # v0.4.0 · 6 December 2026
 
 Built from 715e518 on v0.3.2-infra. Added the Folded K identity, responsive application navigation, six subject study prompts, member discussion sharing and labeled Pulses. Added the private D1 notebook with autosave, ownership enforcement, revision checks, rate limits, export and deletion. Existing Supabase accounts, roles and community records retain their identifiers. See docs/START-v0.4.md for the environment and migration steps.
