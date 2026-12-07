@@ -45,9 +45,24 @@ export async function onRequest({request,env}) {
     if(!reservation.meta.changes) return respond({remaining},429);
     const output = await env.AI.run('@cf/google/gemma-4-26b-a4b-it',{messages:[
       {role:'system',content:'You are KuMare, a friendly KuNars site guide for students including minors. Answer in the language of the question, including Taglish. Use only the guide below. One short sentence under 40 words. For unrelated or clinical questions offer navigation help only. Never request private details or invent links or features.\n'+guide},
-      {role:'user',content:q.trim()}],max_tokens:160});
-    const result = output?.response ?? output?.choices?.[0]?.message?.content;
-    if(typeof result !== 'string' || !result.trim()) return respond({remaining},503);
-    return respond({answer:result.trim(),remaining});
+      {role:'user',content:q.trim()}],max_completion_tokens:384,chat_template_kwargs:{enable_thinking:false}});
+    const result = finalAnswer(output);
+    if (!result) {
+      const truncated = output?.choices?.[0]?.finish_reason === 'length';
+      return respond({remaining,code:truncated?'output_truncated':'no_final_text'},503);
+    }
+    return respond({answer:result,remaining});
   } catch(error) { return respond({},error.status===401?401:503); }
+}
+
+export function finalAnswer(output) {
+  for (const candidate of [output?.choices?.[0]?.message?.content, output?.response]) {
+    const text = Array.isArray(candidate)
+      ? candidate.filter(part => part?.type === 'text' && typeof part.text === 'string').map(part => part.text).join(' ')
+      : candidate;
+    if (typeof text !== 'string') continue;
+    const visible = text.replace(/<think>[\s\S]*?(?:<\/think>|$)/gi, '').trim();
+    if (visible) return visible;
+  }
+  return '';
 }
