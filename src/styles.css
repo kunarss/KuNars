@@ -351,3 +351,5 @@ body,.wordmark,.study-shell h1,.study-shell h2,.study-shell h3,.note-editor .not
 .kutalk-intro {border-left:4px solid var(--teal)!important}
 .kutalk-intro h1 {margin:0}
 @media(max-width:600px){.subject-filters{grid-template-columns:1fr}.subject-list{max-height:15rem}}
+
+dialog.kumare{width:min(28rem,calc(100% - 2rem));max-height:85dvh;overflow:auto;color:var(--ink);background:var(--field);margin:auto}dialog.kumare::backdrop{background:#102c27aa}dialog.kumare .form-row{margin-block:.8rem;justify-content:flex-start}.study-shell .masthead{flex-wrap:wrap}.study-shell .header-actions{flex-wrap:wrap}

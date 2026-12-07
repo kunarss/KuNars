@@ -1,3 +1,4 @@
+import KuMare from './kumare';
 import {
   lazy,
   Suspense,
@@ -1387,7 +1388,7 @@ export function Workspace({
           <span aria-hidden="true" className="mark" />
           KuNars
         </span>
-        <div className="header-actions">
+        <div className="header-actions"><KuMare/>
           <button className="secondary" onClick={() => navigate('Appearance')}>
             Appearance
           </button>
@@ -1653,7 +1654,7 @@ export function Workspace({
             Management
           </button>
         )}
-        <span>KuNars · v1.0 alpha.2 · Reviewer</span>
+        <span>KuNars · v1.0 alpha.2-kuMare</span>
       </footer>
     </div>
   );

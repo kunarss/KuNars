@@ -1,0 +1,4 @@
+# v1.0 alpha.2-kuMare
+Built on the Reviewer Creator release. In a signed-in account tap kuMare in the header. Ask about a KuNars feature or choose a suggested question. Closing the dialog clears its contents. Answers are curated keyword matches. No AI provider, secret, database, new dependency or migration is needed.
+
+Upload on a new branch from your merged Reviewer release. Copy src/kumare.tsx, src/kumare-guide.mjs, src/kumare-guide.d.mts, src/workspace.tsx, src/styles.css, tests/kumare.test.mjs, package.json, package-lock.json and this guide. Preserve newer edits if present. Run npm ci, npm run check, npm test and npm run build. Open the Pages preview on your tablet, sign in, ask how to save a reviewer as PDF, close kuMare, and confirm Reviewer Creator still opens. Revert the add-on commit to roll back.
